@@ -1,0 +1,57 @@
+# ==============================================================================
+# Parent .gitignore for IS-Project (PrivacyGuardian + LudoGame V1 & V2)
+# ==============================================================================
+
+# --- Gradle / Android / Kotlin build outputs & caches (heavy) ---
+.gradle/
+.kotlin/
+build/
+**/build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# --- Compiled Android / JVM artifacts (heavy binaries) ---
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+*.hprof
+*.so
+*.nar
+
+# --- Android Studio / IntelliJ IDEA ---
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# --- Local machine config & signing / API secrets ---
+local.properties
+*.keystore
+*.jks
+google-services.json
+secrets.properties
+.env
+.env.*
+
+# --- Python ML environment & caches (PrivacyGuardian/ml) ---
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+
+# --- OS / Editor / Office temp & log files ---
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
+*.swp
+*.swo
+*.tmp
+*.log

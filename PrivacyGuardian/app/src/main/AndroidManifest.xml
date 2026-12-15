@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+        PACKAGE_USAGE_STATS is a special-access permission: declaring it does nothing on its own,
+        the user must enable "Usage access" in system settings. Phase 1-2 only read its status.
+    -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+
+    <!--
+        Phase 2: installed-app discovery. On Android 11+ an app sees only a filtered package list
+        unless it holds QUERY_ALL_PACKAGES. Enumerating every installed app is this app's core
+        security function. Google Play restricts this permission and requires a declaration form
+        for store listings; sideloaded and coursework builds are not affected.
+    -->
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
+
+    <!-- Android 13+: runtime permission for new-app notifications. Requested only from Settings. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!--
+        Phase 9: the optional network monitor (local VPN) must re-send other apps' traffic through its own
+        sockets, which needs INTERNET, and reads the current network's DNS servers (ACCESS_NETWORK_STATE) so
+        monitoring does not change the user's resolver. Phase 10 also uses INTERNET for one thing of its own: fetching a
+        privacy-policy page, only when the user enters its https address and taps Fetch. Otherwise Privacy Guardian
+        contacts no server: its own app is excluded from the VPN, and ML Kit's logging backend is removed below.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Android 14+: foreground-service type for user-approved VPN apps. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
+
+    <!--
+        ML Kit GenAI declares minSdk 26. Privacy Guardian keeps minSdk 24 and only calls it on API 26+
+        (GeminiNanoModel checks Build.VERSION before loading any ML Kit GenAI class).
+    -->
+    <uses-sdk tools:overrideLibrary="com.google.mlkit.genai.prompt, com.google.mlkit.genai.common" />
+
+    <application
+        android:name=".PrivacyGuardianApp"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.PrivacyGuardian"
+        tools:targetApi="31">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.PrivacyGuardian">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!--
+            PACKAGE_FULLY_REMOVED is one of the few broadcasts still delivered to manifest receivers
+            on Android 8+. Install and update broadcasts are received at runtime (see PackageChangeReceiver).
+            exported="true" is required to receive system broadcasts; the receiver only queues a scan,
+            which re-reads the real state from PackageManager, so a spoofed broadcast changes nothing.
+        -->
+        <receiver
+            android:name=".monitoring.apps.PackageChangeReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.PACKAGE_FULLY_REMOVED" />
+                <data android:scheme="package" />
+            </intent-filter>
+        </receiver>
+
+        <!-- "Monitor this app" notification action. Reachable only through our own PendingIntent. -->
+        <receiver
+            android:name=".notifications.MonitorAppActionReceiver"
+            android:exported="false" />
+
+        <!--
+            Phase 9: optional network monitor. Bound only by the system (BIND_VPN_SERVICE) after the user approves
+            Android's VPN dialog. Metadata only: payloads are relayed unchanged and never decrypted.
+        -->
+        <service
+            android:name=".services.vpn.PrivacyVpnService"
+            android:exported="false"
+            android:foregroundServiceType="systemExempted"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
+
+        <!--
+            ML Kit (Phase 8) brings Google's datatransport library, whose "cct" backend uploads ML Kit usage logs.
+            Removing the backend registration leaves the library with no way to send them; Privacy Guardian
+            makes no network calls of its own.
+        -->
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:node="remove" />
+
+        <!-- WorkManager is initialised on demand through Configuration.Provider (HiltWorkerFactory). -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+    </application>
+</manifest>

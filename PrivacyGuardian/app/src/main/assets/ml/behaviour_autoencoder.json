@@ -1,0 +1,108 @@
+{
+  "model_version": "ae-v1-sim",
+  "architecture": "dense autoencoder 12-8-4-8-12 (relu, linear output)",
+  "feature_schema_version": 1,
+  "feature_names": [
+    "FOREGROUND_MINUTES",
+    "LAUNCHES",
+    "FOREGROUND_SERVICE_MINUTES",
+    "HOURS_SINCE_LAST_USE",
+    "GRANTED_DANGEROUS_PERMISSIONS",
+    "PERMISSION_CHANGES",
+    "APPOPS_MODE_CHANGES",
+    "NETWORK_CONNECTIONS",
+    "DISTINCT_DESTINATIONS",
+    "KILOBYTES_OUT",
+    "VERSION_CHANGED",
+    "PRIOR_ANOMALIES"
+  ],
+  "std_floors": [
+    5.0,
+    2.0,
+    5.0,
+    6.0,
+    0.5,
+    0.5,
+    0.5,
+    5.0,
+    2.0,
+    100.0,
+    0.5,
+    0.5
+  ],
+  "clip_low": -5.0,
+  "clip_high": 10.0,
+  "input_scale": 5.0,
+  "threshold": 0.029262274503707886,
+  "threshold_rule": "99th percentile of masked reconstruction MSE on simulated normal validation days",
+  "training": {
+    "data": "SIMULATED (ml/simulate.py)",
+    "seed": 20261211,
+    "train_samples": 26500,
+    "validation_samples": 6360,
+    "trained_on": "2026-12-11",
+    "tensorflow": "2.22.0",
+    "python": "3.12.10"
+  },
+  "evaluation": {
+    "dataset": "SIMULATED_TEST (synthetic app-days, see ml/simulate.py) - not real device data",
+    "cases": 1200,
+    "ml_app_rule": {
+      "tp": 574,
+      "fp": 45,
+      "fn": 26,
+      "tn": 555,
+      "precision": 0.9273,
+      "recall": 0.9567,
+      "f1": 0.9418,
+      "false_positive_rate": 0.075
+    },
+    "ml_autoencoder": {
+      "tp": 574,
+      "fp": 51,
+      "fn": 26,
+      "tn": 549,
+      "precision": 0.9184,
+      "recall": 0.9567,
+      "f1": 0.9371,
+      "false_positive_rate": 0.085
+    },
+    "statistical_zscore": {
+      "tp": 563,
+      "fp": 57,
+      "fn": 37,
+      "tn": 543,
+      "precision": 0.9081,
+      "recall": 0.9383,
+      "f1": 0.923,
+      "false_positive_rate": 0.095
+    },
+    "combined_either": {
+      "tp": 574,
+      "fp": 72,
+      "fn": 26,
+      "tn": 528,
+      "precision": 0.8885,
+      "recall": 0.9567,
+      "f1": 0.9213,
+      "false_positive_rate": 0.12
+    },
+    "app_rule_false_positives_by_benign_kind": {
+      "normal": 1,
+      "heavy_use": 41,
+      "update_day": 3
+    },
+    "app_rule_recall_by_anomaly_kind": {
+      "background_spike": 0.9699,
+      "permission_burst": 1.0,
+      "exfiltration": 0.9286,
+      "silent_activity": 0.9308
+    },
+    "benign_case_counts": {
+      "normal": 300,
+      "heavy_use": 151,
+      "update_day": 149
+    }
+  },
+  "tflite_bytes": 3632
+}

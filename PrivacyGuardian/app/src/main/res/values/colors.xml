@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="pg_window_background">#FFF7F9FC</color>
+    <color name="pg_icon_background">#FF0B1F33</color>
+    <color name="pg_icon_foreground">#FF2EE6A6</color>
+</resources>
